@@ -49,10 +49,11 @@ class MainActivity : Activity() {
         })
     }
 
-    override fun onResume() {
+       override fun onResume() {
         super.onResume()
         load()
-    }
+        if (allowed()) startForegroundService(Intent(this, MonitorService::class.java))
+       }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
@@ -203,18 +204,16 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(14), 0, 0, 0)
                 addView(label(row.name, 16f))
-                addView(label(size(row.bytes), 13f, muted))
+                                val max = getSharedPreferences("dataguard", MODE_PRIVATE)
+                    .getLong("app_${row.pkg}", 0)
+                val note = if (max > 0) " · limit $max MB/day" else " · tap to set limit"
+                addView(label(size(row.bytes) + note, 13f, muted))
                 addView(bar((row.bytes * 100 / biggest).toInt(), accent))
             }
             line.addView(info, LinearLayout.LayoutParams(0, -2, 1f))
-            row.pkg?.let { pkg ->
-                line.setOnClickListener {
-                    startActivity(Intent(
-                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        Uri.parse("package:$pkg")
-                    ))
-                }
-            }
+                        row.pkg?.let { pkg ->
+                line.setOnClickListener { editAppLimit(pkg, row.name) }
+                        }
             spaced(line, 10)
         }
     }
@@ -238,4 +237,22 @@ class MainActivity : Activity() {
             .setNegativeButton("Cancel", null)
             .show()
     }
+        private fun editAppLimit(pkg: String, name: String) {
+        val prefs = getSharedPreferences("dataguard", MODE_PRIVATE)
+        val input = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            hint = "MB per day (empty = no limit)"
+        }
+        AlertDialog.Builder(this)
+            .setTitle("$name limit")
+            .setView(input)
+            .setPositiveButton("Save") { _, _ ->
+                val mb = input.text.toString().toLongOrNull()
+                if (mb != null && mb > 0) prefs.edit().putLong("app_$pkg", mb).apply()
+                else prefs.edit().remove("app_$pkg").apply()
+                load()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+        }
 }
