@@ -13,6 +13,7 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.net.ConnectivityManager
 import android.net.Uri
+import android.net.VpnService
 import android.os.Bundle
 import android.os.Process
 import android.provider.Settings
@@ -49,11 +50,19 @@ class MainActivity : Activity() {
         })
     }
 
-       override fun onResume() {
+           private var askedVpn = false
+
+    override fun onResume() {
         super.onResume()
         load()
-        if (allowed()) startForegroundService(Intent(this, MonitorService::class.java))
-       }
+        if (!allowed()) return
+        startForegroundService(Intent(this, MonitorService::class.java))
+        val consent = VpnService.prepare(this)
+        if (consent != null && !askedVpn) {
+            askedVpn = true
+            startActivityForResult(consent, 1)
+        }
+    }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
