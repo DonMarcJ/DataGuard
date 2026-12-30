@@ -1,73 +1,86 @@
-
 package com.lavidacambius.dataguard
 
 import android.app.Activity
-import android.os.Bundle
+import android.app.AppOpsManager
+import android.app.usage.NetworkStatsManager
+import android.content.Intent
 import android.graphics.Color
-import android.graphics.Typeface
-import android.view.Gravity
+import android.net.ConnectivityManager
+import android.os.Bundle
+import android.os.Process
+import android.provider.Settings
+import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import java.util.Calendar
 
 class MainActivity : Activity() {
+
+    private lateinit var usage: TextView
+    private lateinit var button: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(28, 50, 28, 28)
+            setPadding(56, 100, 56, 56)
             setBackgroundColor(Color.rgb(15, 17, 22))
         }
-
         val title = TextView(this).apply {
-            text = "DATAGUARD"
-            textSize = 27f
+            text = "DATAGUARD\nWi-Fi used today"
+            textSize = 22f
             setTextColor(Color.WHITE)
-            typeface = Typeface.DEFAULT_BOLD
         }
-
-        val subtitle = TextView(this).apply {
-            text = "Your data. Your rules."
-            textSize = 14f
-            setTextColor(Color.LTGRAY)
-            setPadding(0, 8, 0, 35)
-        }
-
-        val heading = TextView(this).apply {
-            text = "DAILY DATA CONTROL"
-            textSize = 13f
-            setTextColor(Color.rgb(120, 190, 255))
-            typeface = Typeface.DEFAULT_BOLD
-        }
-
-        val status = TextView(this).apply {
-            text = "Monitoring: Not active yet"
-            textSize = 17f
+        usage = TextView(this).apply {
+            textSize = 40f
             setTextColor(Color.WHITE)
-            setPadding(0, 20, 0, 20)
+            setPadding(0, 40, 0, 40)
         }
-
-        val reset = TextView(this).apply {
-            text = "Daily reset: 12:00 AM"
-            textSize = 15f
-            setTextColor(Color.LTGRAY)
-        }
-
-        val network = TextView(this).apply {
-            text = "Network coverage: Wi-Fi only"
-            textSize = 15f
-            setTextColor(Color.LTGRAY)
-            setPadding(0, 14, 0, 0)
-        }
+        button = Button(this)
 
         layout.addView(title)
-        layout.addView(subtitle)
-        layout.addView(heading)
-        layout.addView(status)
-        layout.addView(reset)
-        layout.addView(network)
-
+        layout.addView(usage)
+        layout.addView(button)
         setContentView(layout)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refresh()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun refresh() {
+        val ops = getSystemService(AppOpsManager::class.java)
+        val allowed = ops.checkOpNoThrow(
+            AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName
+        ) == AppOpsManager.MODE_ALLOWED
+
+        if (!allowed) {
+            usage.text = "-- MB"
+            button.text = "Grant usage access"
+            button.setOnClickListener {
+                startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+            }
+            return
+        }
+
+        val midnight = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+
+        val bucket = getSystemService(NetworkStatsManager::class.java)
+            .querySummaryForDevice(
+                ConnectivityManager.TYPE_WIFI, null,
+                midnight, System.currentTimeMillis()
+            )
+
+        usage.text = "%.1f MB".format((bucket.rxBytes + bucket.txBytes) / 1048576.0)
+        button.text = "Refresh"
+        button.setOnClickListener { refresh() }
     }
 }
