@@ -118,7 +118,7 @@ class MonitorService : VpnService() {
 
     private fun notice(channel: String, title: String, text: String) =
         Notification.Builder(this, channel)
-            .setSmallIcon(android.R.drawable.ic_dialog_alert)
+            .setSmallIcon(R.drawable.ic_stat_dataguard) 
             .setLargeIcon(android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_dataguard))
             .setContentTitle(title)
             .setContentText(text)
