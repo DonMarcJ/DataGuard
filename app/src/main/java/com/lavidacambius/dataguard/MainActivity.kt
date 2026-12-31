@@ -62,7 +62,7 @@ class MainActivity : Activity() {
                 screen.removeView(splash)
                 splash.destroy()
             }.start()
-        }, 3500)
+        }, 6000)
     }
 
            private var askedVpn = false
