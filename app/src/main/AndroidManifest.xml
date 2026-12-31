@@ -8,6 +8,7 @@
     <application
         android:allowBackup="false"
         android:label="DataGuard"
+        android:icon="@drawable/ic_dataguard"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
         <activity
