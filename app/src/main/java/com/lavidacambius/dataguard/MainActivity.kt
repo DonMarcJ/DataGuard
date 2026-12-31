@@ -43,11 +43,26 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(20), dp(16), dp(24))
         }
-        setContentView(ScrollView(this).apply {
+                val screen = FrameLayout(this)
+        screen.addView(ScrollView(this).apply {
             setBackgroundColor(bg)
             isFillViewport = true
             addView(root)
         })
+        val splash = android.webkit.WebView(this).apply {
+            setBackgroundColor(Color.BLACK)
+            isClickable = true
+            loadUrl("file:///android_asset/splash.html")
+        }
+        screen.addView(splash)
+        setContentView(screen)
+
+        splash.postDelayed({
+            splash.animate().alpha(0f).setDuration(300).withEndAction {
+                screen.removeView(splash)
+                splash.destroy()
+            }.start()
+        }, 3500)
     }
 
            private var askedVpn = false
